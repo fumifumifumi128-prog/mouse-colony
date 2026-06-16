@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>マウスコロニー管理</title>
+<meta name="theme-color" content="#185FA5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="コロニー管理">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a1a;background:#f0efeb;min-height:100vh}
+
+/* ── Header ── */
+.hdr{background:#fff;border-bottom:0.5px solid #e0e0d8;padding:10px 20px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:50}
+.hdr h1{font-size:15px;font-weight:500}
+.hdr input{flex:1;max-width:320px;font-size:13px;padding:6px 10px;border:0.5px solid #ccc;border-radius:8px;background:#f8f8f6;color:#1a1a1a;outline:none}
+.hdr input:focus{border-color:#378ADD;background:#fff}
+.hdr-right{margin-left:auto;display:flex;gap:6px}
+
+/* ── Tabs ── */
+.tabs{display:flex;background:#fff;border-bottom:0.5px solid #ddd;padding:0 20px}
+.tab{padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;color:#888;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:#185FA5;border-bottom-color:#185FA5;font-weight:500}
+.sec{display:none}.sec.on{display:block}
+
+/* ── Buttons ── */
+.btn{padding:5px 13px;font-size:13px;border:0.5px solid #ccc;border-radius:8px;background:#fff;color:#1a1a1a;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f5f5f2}
+.btn.blue{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4}.btn.blue:hover{background:#d0e5f7}
+.btn.red{color:#b33;border-color:#e5b8b8;background:none}.btn.red:hover{background:#fdf0f0}
+.btn.green{background:#E1F5EE;color:#085041;border-color:#9FE1CB}.btn.green:hover{background:#c5ecd9}
+.btn.sm{padding:3px 9px;font-size:11px;border-radius:6px}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap}
+.ko{background:#FAEEDA;color:#633806}.het{background:#E6F1FB;color:#0C447C}.wt{background:#EAF3DE;color:#27500A}
+.bm{background:#dceefb;color:#185FA5}.bf{background:#fceaf3;color:#72243E}
+.live{background:#E1F5EE;color:#085041;cursor:pointer}.live:hover{background:#c5eddf}
+.dead{background:#eee;color:#555;cursor:pointer}
+.mating{background:#EEEDFE;color:#3C3489;cursor:pointer}.mating:hover{background:#dddcf8}
+.other-st{background:#f5f0e8;color:#6b5a3a;cursor:pointer}
+.l1{background:#EEEDFE;color:#26215C}.l2{background:#E1F5EE;color:#04342C}.l3{background:#FAECE7;color:#4A1B0C}.lmix{background:#F1EFE8;color:#2C2C2A}
+
+/* ── Stats bar ── */
+.stats{display:flex;gap:8px;padding:12px 20px;flex-wrap:wrap}
+.stat{background:#fff;border:0.5px solid #e0e0d8;border-radius:8px;padding:7px 14px;min-width:80px}
+.stat-l{font-size:10px;color:#999;margin-bottom:1px}
+.stat-v{font-size:20px;font-weight:500}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 20px 10px;flex-wrap:wrap;background:#fff;border-bottom:0.5px solid #f0f0ea}
+.toolbar select{font-size:13px;padding:5px 8px;border:0.5px solid #ccc;border-radius:7px;background:#fff;color:#1a1a1a;outline:none}
+.toolbar select:focus{border-color:#378ADD}
+.toolbar label{display:flex;align-items:center;gap:5px;font-size:12px;color:#666;cursor:pointer}
+.toolbar input[type=checkbox]{width:auto}
+
+/* ── Cage grid ── */
+.cage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:14px 20px}
+
+/* ── View toggle ── */
+.view-toggle{display:flex;border:0.5px solid #ccc;border-radius:7px;overflow:hidden;flex-shrink:0}
+.view-btn{padding:4px 13px;font-size:12px;border:none;background:#fff;color:#888;cursor:pointer;transition:background .12s}
+.view-btn.on{background:#185FA5;color:#fff}
+.view-btn:hover:not(.on){background:#f0f0f0}
+
+/* ── Generation view ── */
+.gen-wrap{padding:14px 20px;display:flex;flex-direction:column;gap:14px}
+.gen-section{background:#fff;border-radius:11px;border:0.5px solid #e0e0d8;overflow:hidden}
+.gen-hdr{padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.gen-hdr:hover{background:#fafaf8}
+.gen-tag{font-size:18px;font-weight:700;font-family:monospace;min-width:44px;color:#185FA5}
+.gen-tag.none{color:#bbb;font-size:14px}
+.gen-summary{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1}
+.gen-cnt{font-size:12px;font-weight:500;color:#1a1a1a;margin-right:4px}
+.gen-bar{display:flex;height:7px;border-radius:4px;overflow:hidden;min-width:80px;max-width:140px;flex-shrink:0;background:#eee}
+.gen-bar-ko{background:#E07B20;height:100%}
+.gen-bar-het{background:#378ADD;height:100%}
+.gen-bar-wt{background:#1D9E75;height:100%}
+.gen-collapse{color:#ccc;font-size:15px;margin-left:4px;transition:transform .15s;flex-shrink:0}
+/* ── Gen sort controls ── */
+.sort-bar{display:none;padding:6px 14px 6px;background:#fafaf8;border-bottom:0.5px solid #f0f0ea;gap:6px;align-items:center;flex-wrap:wrap}
+.sort-bar.visible{display:flex}
+.sort-label{font-size:11px;color:#999;margin-right:2px}
+.sort-btn{padding:3px 10px;font-size:11px;border:0.5px solid #ccc;border-radius:6px;background:#fff;color:#666;cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.sort-btn.active{background:#185FA5;color:#fff;border-color:#185FA5}
+.sort-btn:hover:not(.active){background:#f0f0f0}
+.sort-arrow{font-size:10px;opacity:0.7}
+.gen-section.col .gen-collapse{transform:rotate(-90deg)}
+.gen-section.col .gen-body{display:none}
+.gen-body{border-top:0.5px solid #f0f0ea}
+.gen-row{display:flex;align-items:center;gap:4px;padding:5px 10px;border-bottom:0.5px solid #fafaf8}
+.gen-row:last-child{border-bottom:none}
+.gen-row:hover{background:#fafaf8}
+.cage-badge{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:600;font-family:monospace;background:#f0efeb;color:#555;flex-shrink:0}
+.cage-card{background:#fff;border-radius:11px;border:0.5px solid #e0e0d8;overflow:hidden}
+.cage-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.07)}
+.cage-card[data-line="#1"]{border-left:3px solid #7F77DD}
+.cage-card[data-line="#2"]{border-left:3px solid #1D9E75}
+.cage-card[data-line="#3"]{border-left:3px solid #D85A30}
+.cage-card[data-line="#1/#2"],[data-line="#1/#3"],[data-line="#2/#3"],[data-line="#1/#2/#3"]{border-left:3px solid #888}
+.cage-card.col .cage-body{display:none}
+.cage-hdr{padding:9px 12px;display:flex;align-items:center;gap:8px}
+.cage-hdr-l{flex:1;min-width:0}
+.cage-no{font-family:monospace;font-size:14px;font-weight:700;letter-spacing:.5px}
+.cage-meta{font-size:11px;color:#aaa;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cage-hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.cage-cnt{font-size:11px;color:#aaa}
+.cage-btns{display:flex;gap:3px}
+.col-btn{border:none;background:none;cursor:pointer;color:#ccc;font-size:15px;padding:0 2px;transition:transform .15s}
+.cage-card.col .col-btn{transform:rotate(-90deg)}
+.cage-body{border-top:0.5px solid #f0f0ea}
+.mouse-list{padding:2px 0}
+.mouse-row{display:flex;align-items:center;gap:4px;padding:5px 10px;border-bottom:0.5px solid #fafaf8}
+.mouse-row:last-child{border-bottom:none}
+.mouse-row:hover{background:#fafaf8}
+.mid{font-family:monospace;font-size:12px;font-weight:600;min-width:52px;flex-shrink:0;cursor:pointer;color:#185FA5;text-decoration:underline;text-underline-offset:2px;text-decoration-style:dotted}
+.mid:hover{color:#0C447C}
+.minfo{display:flex;gap:3px;align-items:center;flex-wrap:wrap;flex:1;min-width:0}
+.mage{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:500;white-space:nowrap}
+.cage-empty{padding:10px;text-align:center;color:#ccc;font-size:11px}
+.unassigned{background:#fafaf8;border:0.5px dashed #ccc;border-radius:11px;overflow:hidden}
+
+/* ── Inbreeding warning ── */
+.inbreed-box{border-radius:7px;padding:8px 12px;font-size:12px;margin:4px 0;display:flex;align-items:flex-start;gap:7px}
+.inbreed-danger{background:#FFF2F2;border:0.5px solid #F09595;color:#791F1F}
+.inbreed-warn{background:#FFFBF0;border:0.5px solid #EFC97A;color:#633806}
+.inbreed-note{background:#E6F1FB;border:0.5px solid #B5D4F4;color:#0C447C}
+
+/* ── Mendel bar ── */
+.mendel{background:#f8f8f5;border:0.5px solid #e8e8e0;border-radius:8px;padding:9px 11px;font-size:11px}
+.mendel-title{color:#888;margin-bottom:6px;font-weight:500}
+.mbar-row{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.mbar-row:last-child{margin-bottom:0}
+.mbar-label{width:74px;flex-shrink:0;color:#555}
+.mbar-track{flex:1;height:12px;background:#eee;border-radius:6px;overflow:hidden}
+.mbar-fill-ko{background:#E07B20;height:100%}.mbar-fill-het{background:#378ADD;height:100%}.mbar-fill-wt{background:#1D9E75;height:100%}
+.mbar-pct{min-width:34px;text-align:right;color:#777}
+.mbar-exp{min-width:46px;text-align:right;color:#aaa}
+.mpill{display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:500}
+.mpill-ko{background:#FAEEDA;color:#633806}.mpill-het{background:#E6F1FB;color:#0C447C}.mpill-wt{background:#EAF3DE;color:#27500A}
+
+/* ── Cross-cage info ── */
+.cross-info{background:#f5f5f0;border-radius:7px;padding:8px 12px;font-size:12px;color:#555;display:flex;gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap}
+.cross-info strong{color:#1a1a1a}
+
+/* ── Tables ── */
+.tbl-wrap{padding:0 20px 20px;overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid #e0e0d8}
+.tbl th{text-align:left;padding:7px 11px;font-size:11px;font-weight:500;color:#888;background:#fafaf8;border-bottom:0.5px solid #e0e0d8}
+.tbl td{padding:7px 11px;border-bottom:0.5px solid #f0f0ea;color:#1a1a1a}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafaf8}
+.act{padding:3px 8px;font-size:11px;border:0.5px solid #ddd;border-radius:5px;background:none;cursor:pointer;color:#666}
+.act:hover{background:#f5f5f2}
+.act.del{color:#c0392b}
+.empty{text-align:center;padding:3rem;color:#bbb;font-size:13px}
+
+/* ── Genotyping ── */
+.gt-wrap{padding:0 20px 20px}
+.gt-group{margin-bottom:14px}
+.gt-ghdr{font-size:11px;font-weight:500;color:#888;letter-spacing:.5px;text-transform:uppercase;padding:6px 11px;background:#fafaf8;border:0.5px solid #f0f0ea;border-radius:6px 6px 0 0;display:flex;align-items:center;gap:8px}
+.gt-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:0.5px solid #e0e0d8;border-top:none;border-radius:0 0 8px 8px;overflow:hidden}
+.gt-tbl th{text-align:left;padding:6px 10px;font-size:11px;color:#888;border-bottom:0.5px solid #e8e8e0;background:#fafaf8}
+.gt-tbl td{padding:6px 10px;border-bottom:0.5px solid #f5f5f0;vertical-align:middle}
+.gt-tbl tr:last-child td{border-bottom:none}
+.gt-tbl tr.done td{opacity:.4}
+.gt-tbl tr.done td:first-child,.gt-tbl tr.done td:last-child{opacity:1}
+.gsel{font-size:12px;padding:3px 7px;border:0.5px solid #ccc;border-radius:6px;background:#fff;color:#1a1a1a;outline:none;min-width:110px}
+.gsel:focus{border-color:#378ADD}
+.prog-bar{height:5px;background:#eee;border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;background:#1D9E75;border-radius:3px}
+
+/* ── Modals ── */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center}
+.mbg.on{display:flex}
+.modal{background:#fff;border-radius:13px;padding:1.4rem;width:min(490px,93vw);max-height:90vh;overflow-y:auto}
+.modal h3{font-size:14px;font-weight:500;margin-bottom:1.1rem}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11px;color:#777;margin-bottom:3px}
+.field input,.field select,.field textarea{width:100%;padding:6px 9px;border:0.5px solid #ccc;border-radius:7px;background:#fff;color:#1a1a1a;font-size:13px;font-family:inherit;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#378ADD}
+.field input[readonly]{background:#fafaf8;color:#999}
+.field textarea{resize:vertical;min-height:52px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.1rem;padding-top:.9rem;border-top:0.5px solid #eee}
+.parent-preview{font-size:11px;color:#777;padding:3px 7px;background:#fafaf8;border:0.5px solid #eee;border-radius:0 0 5px 5px;min-height:17px}
+
+/* ── Pedigree ── */
+.ped-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:center;justify-content:center}
+.ped-bg.on{display:flex}
+.ped-modal{background:#fff;border-radius:13px;width:min(880px,96vw);max-height:93vh;display:flex;flex-direction:column;overflow:hidden}
+.ped-hdr{padding:12px 18px;border-bottom:0.5px solid #eee;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ped-title{font-size:14px;font-weight:500;flex:1}
+.ped-sub{font-size:11px;color:#aaa}
+.ped-body{flex:1;overflow:auto;padding:14px;background:#f8f8f5;min-height:300px}
+.ped-legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 16px;border-top:0.5px solid #eee;background:#fafaf8;flex-shrink:0;font-size:11px;color:#666}
+.pled{display:flex;align-items:center;gap:4px}
+.pled-dot{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+.xbtn{border:none;background:none;cursor:pointer;font-size:20px;color:#bbb;padding:0 4px;line-height:1}
+.xbtn:hover{color:#555}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>🐭 コロニー管理</h1>
+  <input type="text" id="g-search" placeholder="ケージNo・個体IDで検索..." oninput="renderColony()">
+  <div class="hdr-right">
+    <button class="btn" onclick="exportExcel()">📥 Excel出力</button>
+    <button class="btn blue" onclick="openCageModal()">+ ケージ</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('colony')">コロニー</button>
+  <button class="tab" onclick="switchTab('breeding')">交配・継代</button>
+  <button class="tab" onclick="switchTab('geno')">Genotyping</button>
+</div>
+
+<!-- COLONY -->
+<div id="sec-colony" class="sec on">
+  <div class="stats" id="col-stats"></div>
+  <div class="toolbar">
+    <div class="view-toggle">
+      <button class="view-btn on" id="vbtn-cage" onclick="setView('cage')">ケージ別</button>
+      <button class="view-btn" id="vbtn-gen" onclick="setView('gen')">世代別</button>
+    </div>
+    <select id="f-line" onchange="renderColony()">
+      <option value="">すべての系統</option>
+      <option>#1</option><option>#2</option><option>#3</option>
+      <option>#1/#2</option><option>#1/#3</option><option>#2/#3</option><option>#1/#2/#3</option>
+    </select>
+    <select id="f-geno" onchange="renderColony()">
+      <option value="">すべての遺伝子型</option>
+      <option>-/- (KO)</option><option>+/- (HET)</option><option>+/+ (WT)</option>
+    </select>
+    <label><input type="checkbox" id="f-dead" onchange="renderColony()"> 死亡を非表示</label>
+  </div>
+  <div class="sort-bar" id="gen-sort-bar">
+    <span class="sort-label">並び替え：</span>
+    <button class="sort-btn active" id="sort-btn-age-asc" onclick="setSort('age','asc')">週齢 若い順 <span class="sort-arrow">↑</span></button>
+    <button class="sort-btn" id="sort-btn-age-desc" onclick="setSort('age','desc')">週齢 古い順 <span class="sort-arrow">↓</span></button>
+    <button class="sort-btn" id="sort-btn-sex-m" onclick="setSort('sex','m')">♂ 先</button>
+    <button class="sort-btn" id="sort-btn-sex-f" onclick="setSort('sex','f')">♀ 先</button>
+    <button class="sort-btn" id="sort-btn-id" onclick="setSort('id','asc')">ID 順</button>
+  </div>
+  <div class="cage-grid" id="cage-grid"></div>
+  <div class="gen-wrap" id="gen-grid" style="display:none"></div>
+</div>
+
+<!-- BREEDING -->
+<div id="sec-breeding" class="sec">
+  <div class="stats" id="breed-stats"></div>
+  <div class="toolbar">
+    <input type="text" id="b-search" placeholder="個体ID・備考で検索..." oninput="renderBreeding()" style="flex:1;min-width:140px;padding:5px 9px;border:0.5px solid #ccc;border-radius:7px;font-size:13px;outline:none">
+    <select id="b-stat-f" onchange="renderBreeding()">
+      <option value="">すべて</option><option>交配中</option><option>出産済</option><option>離乳済</option><option>終了</option>
+    </select>
+    <button class="btn blue" onclick="openBreedModal()">+ 交配記録</button>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl"><thead><tr>
+      <th>♂</th><th>♀</th><th>ケージ</th><th>遺伝予測</th><th>交配日</th><th>出産日</th><th>仔数</th><th>離乳日</th><th>状態</th><th>備考</th><th></th>
+    </tr></thead><tbody id="breed-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- GENOTYPING -->
+<div id="sec-geno" class="sec">
+  <div class="stats" id="geno-stats"></div>
+  <div class="toolbar">
+    <input type="text" id="gt-search" placeholder="個体IDで検索..." oninput="renderGeno()" style="flex:1;min-width:140px;padding:5px 9px;border:0.5px solid #ccc;border-radius:7px;font-size:13px;outline:none">
+    <select id="gt-cage-f" onchange="renderGeno()"><option value="">すべてのケージ</option></select>
+    <label><input type="checkbox" id="gt-hide-done" onchange="renderGeno()"> 完了を非表示</label>
+    <button class="btn" onclick="gtClear()" style="margin-left:auto">チェックリセット</button>
+  </div>
+  <div class="gt-wrap" id="geno-body"></div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Cage -->
+<div class="mbg" id="m-cage">
+<div class="modal">
+  <h3 id="m-cage-title">ケージを追加</h3>
+  <input type="hidden" id="mc-id">
+  <div class="r2">
+    <div class="field"><label>ケージ番号 *</label><input id="mc-no" placeholder="例: C001"></div>
+    <div class="field"><label>設置場所</label><input id="mc-loc" placeholder="例: ラック3-A2"></div>
+  </div>
+  <div class="r3">
+    <div class="field"><label>系統</label>
+      <select id="mc-line"><option value="">未設定</option><option>#1</option><option>#2</option><option>#3</option><option>#1/#2</option><option>#1/#3</option><option>#2/#3</option><option>#1/#2/#3</option></select>
+    </div>
+    <div class="field"><label>遺伝子型</label>
+      <select id="mc-geno"><option value="">-</option><option>-/- (KO)</option><option>+/- (HET)</option><option>+/+ (WT)</option><option>混合</option></select>
+    </div>
+    <div class="field"><label>性別</label>
+      <select id="mc-sex"><option value="">-</option><option value="♂">♂ オス</option><option value="♀">♀ メス</option><option value="混合">混合</option></select>
+    </div>
+  </div>
+  <div class="field"><label>備考</label><textarea id="mc-note" rows="2"></textarea></div>
+  <div class="mactions">
+    <button class="btn" onclick="closeModal('m-cage')">キャンセル</button>
+    <button class="btn blue" onclick="saveCage()">保存</button>
+  </div>
+</div></div>
+
+<!-- Mouse -->
+<div class="mbg" id="m-mouse">
+<div class="modal">
+  <h3 id="m-mouse-title">個体を追加</h3>
+  <input type="hidden" id="mm-id">
+  <div class="r2">
+    <div class="field"><label>個体ID *</label><input id="mm-mid" placeholder="耳標番号など"></div>
+    <div class="field"><label>性別 *</label>
+      <select id="mm-sex"><option value="♂">♂ オス</option><option value="♀">♀ メス</option></select>
+    </div>
+  </div>
+  <div class="r3">
+    <div class="field"><label>系統</label>
+      <select id="mm-line"><option value="">未設定</option><option>#1</option><option>#2</option><option>#3</option><option>#1/#2</option><option>#1/#3</option><option>#2/#3</option><option>#1/#2/#3</option></select>
+    </div>
+    <div class="field"><label>遺伝子型</label>
+      <select id="mm-geno"><option>-/- (KO)</option><option>+/- (HET)</option><option>+/+ (WT)</option><option>未判定</option></select>
+    </div>
+    <div class="field"><label>生年月日</label><input id="mm-dob" type="date"></div>
+  </div>
+  <div class="r2">
+    <div class="field"><label>ケージ番号</label><input id="mm-cage" placeholder="ケージNo" oninput="autoCageLine()"></div>
+    <div class="field"><label>世代</label><input id="mm-gen" placeholder="例: F2"></div>
+  </div>
+  <div class="r2">
+    <div class="field">
+      <label>親 ♂（父）</label>
+      <select id="mm-sire" onchange="onParentChange()"><option value="">— なし —</option></select>
+      <div id="mm-sire-prev" class="parent-preview"></div>
+    </div>
+    <div class="field">
+      <label>親 ♀（母）</label>
+      <select id="mm-dam" onchange="onParentChange()"><option value="">— なし —</option></select>
+      <div id="mm-dam-prev" class="parent-preview"></div>
+    </div>
+  </div>
+  <div id="mm-inbreed"></div>
+  <div class="field"><label>状態</label>
+    <select id="mm-status"><option>生存</option><option>交配中</option><option>死亡</option><option>譲渡</option></select>
+  </div>
+  <div class="field"><label>備考</label><textarea id="mm-note" rows="2"></textarea></div>
+  <div class="mactions">
+    <button class="btn" onclick="closeModal('m-mouse')">キャンセル</button>
+    <button class="btn blue" onclick="saveMouse()">保存</button>
+  </div>
+</div></div>
+
+<!-- Breeding -->
+<div class="mbg" id="m-breed">
+<div class="modal">
+  <h3 id="m-breed-title">交配記録を追加</h3>
+  <input type="hidden" id="mb-id">
+  <div class="r2">
+    <div class="field">
+      <label>♂ 個体ID</label>
+      <select id="mb-male" onchange="onBreedParentChange()"><option value="">— 選択 —</option></select>
+    </div>
+    <div class="field">
+      <label>♀ 個体ID</label>
+      <select id="mb-female" onchange="onBreedParentChange()"><option value="">— 選択 —</option></select>
+    </div>
+  </div>
+  <div id="mb-cross-info"></div>
+  <div id="mb-inbreed"></div>
+  <div id="mb-mendel"></div>
+  <div class="r2">
+    <div class="field"><label>交配日</label><input id="mb-paired" type="date"></div>
+    <div class="field"><label>仔マウス数</label><input id="mb-litter" type="number" min="0" oninput="updateMendel()"></div>
+  </div>
+  <div class="r2">
+    <div class="field"><label>出産日</label><input id="mb-birth" type="date"></div>
+    <div class="field"><label>離乳日</label><input id="mb-wean" type="date"></div>
+  </div>
+  <div class="r2">
+    <div class="field"><label>仔のケージNo</label><input id="mb-off-cage" placeholder="例: C010"></div>
+    <div class="field"><label>状態</label>
+      <select id="mb-status"><option>交配中</option><option>出産済</option><option>離乳済</option><option>終了</option></select>
+    </div>
+  </div>
+  <div class="field"><label>備考</label><textarea id="mb-note" rows="2"></textarea></div>
+  <div class="mactions">
+    <button class="btn" onclick="closeModal('m-breed')">キャンセル</button>
+    <button class="btn blue" onclick="saveBreed()">保存</button>
+  </div>
+</div></div>
+
+<!-- Move -->
+<div class="mbg" id="m-move">
+<div class="modal" style="max-width:320px">
+  <h3>ケージを移動</h3>
+  <input type="hidden" id="mv-mid">
+  <p id="mv-label" style="font-size:13px;color:#777;margin-bottom:10px"></p>
+  <div class="field"><label>移動先ケージ</label><select id="mv-cage"></select></div>
+  <div class="mactions">
+    <button class="btn" onclick="closeModal('m-move')">キャンセル</button>
+    <button class="btn blue" onclick="doMove()">移動</button>
+  </div>
+</div></div>
+
+<!-- Pedigree -->
+<div class="ped-bg" id="m-ped">
+<div class="ped-modal">
+  <div class="ped-hdr">
+    <div>
+      <div class="ped-title" id="ped-title">家系図</div>
+      <div class="ped-sub" id="ped-sub"></div>
+    </div>
+    <button class="btn sm" onclick="pedBack()" id="ped-back" style="display:none">← 戻る</button>
+    <button class="btn sm" onclick="editMouseById(pedFocus);closeModal('m-ped')" style="font-size:11px">編集</button>
+    <button class="xbtn" onclick="closeModal('m-ped')">×</button>
+  </div>
+  <div class="ped-body" id="ped-body"></div>
+  <div class="ped-legend">
+    <span class="pled"><span class="pled-dot" style="background:#FAEEDA;border:1px solid #E07B20"></span>-/- KO</span>
+    <span class="pled"><span class="pled-dot" style="background:#E6F1FB;border:1px solid #378ADD"></span>+/- HET</span>
+    <span class="pled"><span class="pled-dot" style="background:#EAF3DE;border:1px solid #1D9E75"></span>+/+ WT</span>
+    <span class="pled"><span class="pled-dot" style="background:#f5f5f2;border:1px solid #ccc"></span>未判定</span>
+    <span class="pled"><span class="pled-dot" style="background:#EEEDFE;border:2px solid #534AB7"></span>選択中</span>
+    <span style="margin-left:auto;color:#ccc">ノードをクリックで切り替え</span>
+  </div>
+</div></div>
+
+<script>
+const SK = 'mouse-colony-v2';
+let D = {cages:[], mice:[], breedings:[]};
+let COL = {};
+
+function load() {
+  try { const r=localStorage.getItem(SK); if(r) D=JSON.parse(r); } catch(e){}
+  try { const c=localStorage.getItem(SK+'-col'); if(c) COL=JSON.parse(c); } catch(e){}
+  D.cages.forEach(c=>{ if(!('line' in c))c.line=''; if(!('geno' in c))c.geno=''; if(!('sex' in c))c.sex=''; });
+  D.mice.forEach(m=>{ if(!('line' in m))m.line=''; if(!('maleGeno' in m))m.maleGeno=''; });
+  D.breedings.forEach(b=>{ ['maleLine','femaleLine','lineCombo','maleGeno','femaleGeno','offCage'].forEach(k=>{ if(!(k in b))b[k]=''; }); if(!('mendelPred' in b))b.mendelPred=null; });
+  render();
+}
+function save(){try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){}}
+function saveCol(){try{localStorage.setItem(SK+'-col',JSON.stringify(COL));}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',['colony','breeding','geno'][i]===t));
+  document.querySelectorAll('.sec').forEach(el=>el.classList.remove('on'));
+  document.getElementById('sec-'+t).classList.add('on');
+  if(t==='breeding') renderBreeding();
+  if(t==='geno') renderGeno();
+}
+
+/* ── Helpers ── */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function dayAge(d){if(!d)return null;const v=Math.floor((Date.now()-new Date(d))/864e5);return v<0?null:v;}
+function weekAge(d){
+  const v=dayAge(d);
+  if(v===null) return '';
+  const w=Math.floor(v/7);
+  // Smooth gradient: 0w=green → 20w+=dark red, changes every 1 week
+  const MAX=20;
+  const t=Math.min(w/MAX,1);           // 0.0 → 1.0
+  const hue=Math.round(118-t*118);     // 118(green) → 0(red)
+  const sat=Math.round(55+t*30);       // 55% → 85%
+  const lig=Math.round(86-t*32);       // 86% → 54%
+  const fg=lig<68?'#fff':t<0.25?'#1a4a00':'#4a2000';
+  return `<span class="mage" style="background:hsl(${hue},${sat}%,${lig}%);color:${fg}">${w}w</span>`;
+}
+function genoKey(g){if(!g)return'';if(g.includes('-/-'))return'KO';if(g.includes('+/-'))return'HET';if(g.includes('+/+'))return'WT';return'';}
+function genoLabel(k){return{KO:'-/-',HET:'+/-',WT:'+/+'}[k]||'?';}
+
+function lBadge(l){if(!l)return'';const c=l==='#1'?'l1':l==='#2'?'l2':l==='#3'?'l3':'lmix';return`<span class="badge ${c}">${l}</span>`;}
+function gBadge(g){if(!g)return'';const c=g.includes('-/-')?'ko':g.includes('+/-')?'het':g.includes('+/+')?'wt':'';return c?`<span class="badge ${c}">${g}</span>`:'';}
+function sBadge(s){if(!s||s==='混合')return s?`<span style="font-size:11px;color:#999">${s}</span>`:'';return`<span class="badge ${s==='♂'?'bm':'bf'}">${s}</span>`;}
+function stBadge(s,id){const c=s==='生存'?'live':s==='死亡'?'dead':s==='交配中'?'mating':'other-st';return`<span class="badge ${c}" onclick="cycleStatus('${id}')" title="クリックで変更">${s||'?'}</span>`;}
+function stBadgeB(s){const c=s==='交配中'?'mating':s==='終了'?'dead':'live';return`<span class="badge ${c}">${s||''}</span>`;}
+
+function cycleStatus(id){
+  const m=D.mice.find(x=>x.id===id);if(!m)return;
+  const cy=['生存','交配中','死亡','譲渡'];
+  m.status=cy[(cy.indexOf(m.status)+1)%cy.length];
+  save();renderColony();
+}
+
+/* ── Inbreeding check ── */
+function inbreedCheck(sireId, damId){
+  if(!sireId||!damId)return null;
+  const s=D.mice.find(m=>m.mid===sireId);
+  const d=D.mice.find(m=>m.mid===damId);
+  if(!s||!d)return null;
+  if(sireId===damId)return{level:'danger',msg:'同一個体です'};
+  // Parent-offspring
+  if(s.sire===damId||s.dam===damId||d.sire===sireId||d.dam===sireId)
+    return{level:'danger',msg:'親子交配 ── 近親係数 25%'};
+  // Full siblings
+  if(s.sire&&s.sire===d.sire&&s.dam&&s.dam===d.dam)
+    return{level:'danger',msg:'全兄妹 ── 近親係数 25%'};
+  // Half siblings
+  if((s.sire&&s.sire===d.sire)||(s.dam&&s.dam===d.dam))
+    return{level:'warn',msg:'半兄妹 ── 近親係数 12.5%（注意）'};
+  // First cousins / shared grandparent
+  const gpSet=new Set();
+  const sm=D.mice.find(m=>m.mid===s.sire);const sf=D.mice.find(m=>m.mid===s.dam);
+  [sm,sf].forEach(p=>{if(p){if(p.sire)gpSet.add(p.sire);if(p.dam)gpSet.add(p.dam);}});
+  const dm=D.mice.find(m=>m.mid===d.sire);const df=D.mice.find(m=>m.mid===d.dam);
+  let shared=false;
+  [dm,df].forEach(p=>{if(p){if(p.sire&&gpSet.has(p.sire))shared=true;if(p.dam&&gpSet.has(p.dam))shared=true;}});
+  if(shared)return{level:'note',msg:'祖父母を共有（いとこ相当）── 近親係数 6.25%'};
+  return null;
+}
+
+function inbreedHTML(sireId, damId){
+  const r=inbreedCheck(sireId,damId);if(!r)return'';
+  const cls=r.level==='danger'?'inbreed-danger':r.level==='warn'?'inbreed-warn':'inbreed-note';
+  const icon=r.level==='danger'?'⚠️':r.level==='warn'?'⚠':'ℹ';
+  return`<div class="inbreed-box ${cls}"><span>${icon}</span><span><strong>近親交配の可能性</strong>　${r.msg}</span></div>`;
+}
+
+/* ── Mendel ── */
+const MENDEL={
+  'KO-KO':{KO:100,HET:0,WT:0},'KO-HET':{KO:50,HET:50,WT:0},'KO-WT':{KO:0,HET:100,WT:0},
+  'HET-KO':{KO:50,HET:50,WT:0},'HET-HET':{KO:25,HET:50,WT:25},'HET-WT':{KO:0,HET:50,WT:50},
+  'WT-KO':{KO:0,HET:100,WT:0},'WT-HET':{KO:0,HET:50,WT:50},'WT-WT':{KO:0,HET:0,WT:100},
+};
+function mendelPredict(g1,g2){if(!g1||!g2)return null;return MENDEL[g1+'-'+g2]||null;}
+function mendelHTML(pred,litter,crossLabel){
+  if(!pred)return'';
+  const n=parseInt(litter)||0;
+  const rows=[{k:'KO',bar:'mbar-fill-ko'},{k:'HET',bar:'mbar-fill-het'},{k:'WT',bar:'mbar-fill-wt'}]
+    .filter(x=>pred[x.k]>0).map(x=>`
+    <div class="mbar-row">
+      <span class="mbar-label">${genoLabel(x.k)}</span>
+      <div class="mbar-track"><div class="${x.bar}" style="width:${pred[x.k]}%"></div></div>
+      <span class="mbar-pct">${pred[x.k]}%</span>
+      ${n>0?`<span class="mbar-exp">~${Math.round(n*pred[x.k]/100)} 匹</span>`:''}
+    </div>`).join('');
+  return`<div class="mendel"><div class="mendel-title">メンデル予測　${crossLabel||''}</div>${rows}</div>`;
+}
+function mendelPillsHTML(pred,litter){
+  if(!pred)return'<span style="color:#bbb;font-size:11px">-</span>';
+  const n=parseInt(litter)||0;
+  return[{k:'KO',c:'mpill-ko'},{k:'HET',c:'mpill-het'},{k:'WT',c:'mpill-wt'}]
+    .filter(x=>pred[x.k]>0).map(x=>`<span class="mpill ${x.c}">${pred[x.k]}%${n>0?' ~'+Math.round(n*pred[x.k]/100):''}匹</span>`).join(' ');
+}
+
+/* ══════════════ COLONY ══════════════ */
+let VIEW = 'cage';
+let GEN_COL = {};
+let SORT = {key:'age', dir:'asc'};
+
+function setSort(key, dir){
+  SORT={key,dir};
+  // Update active button
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  const id=`sort-btn-${key}-${dir}`;
+  const el=document.getElementById(id);
+  if(el) el.classList.add('active');
+  renderByGen(D.mice);
+}
+
+function setView(v){
+  VIEW=v;
+  document.getElementById('vbtn-cage').classList.toggle('on',v==='cage');
+  document.getElementById('vbtn-gen').classList.toggle('on',v==='gen');
+  document.getElementById('cage-grid').style.display=v==='cage'?'':'none';
+  document.getElementById('gen-grid').style.display=v==='gen'?'flex':'none';
+  const sb=document.getElementById('gen-sort-bar');
+  sb.classList.toggle('visible', v==='gen');
+  renderColony();
+}
+
+function toggleGenCol(gen){
+  GEN_COL[gen]=!GEN_COL[gen];
+  const sec=document.querySelector(`.gen-section[data-gen="${CSS.escape(gen)}"]`);
+  if(sec)sec.classList.toggle('col',!!GEN_COL[gen]);
+}
+
+function renderByGen(mice){
+  const search=document.getElementById('g-search').value.toLowerCase();
+  const lf=document.getElementById('f-line').value;
+  const gf=document.getElementById('f-geno').value;
+  const hideDead=document.getElementById('f-dead').checked;
+
+  // Filter mice
+  const filtered=mice.filter(m=>{
+    if(hideDead&&m.status==='死亡')return false;
+    if(lf&&m.line!==lf)return false;
+    if(gf&&m.geno!==gf)return false;
+    if(search&&!(m.mid+(m.cage||'')+(m.note||'')+(m.gen||'')).toLowerCase().includes(search))return false;
+    return true;
+  });
+
+  // Sort filtered mice per SORT setting before grouping
+  const sortMice=arr=>{
+    return [...arr].sort((a,b)=>{
+      if(SORT.key==='age'){
+        const da=dayAge(a.dob)??Infinity;
+        const db=dayAge(b.dob)??Infinity;
+        return SORT.dir==='asc'?da-db:db-da;
+      }
+      if(SORT.key==='sex'){
+        const rank=m=>m.sex==='♂'?0:m.sex==='♀'?1:2;
+        const r=SORT.dir==='m'?rank(a)-rank(b):rank(b)-rank(a);
+        if(r!==0)return r;
+        // Secondary: age asc within same sex
+        return (dayAge(a.dob)??Infinity)-(dayAge(b.dob)??Infinity);
+      }
+      if(SORT.key==='id'){
+        return a.mid.localeCompare(b.mid, 'ja');
+      }
+      return 0;
+    });
+  };
+
+  // Group by generation
+  const byGen={};
+  filtered.forEach(m=>{
+    const key=m.gen&&m.gen.trim()?m.gen.trim():'__none__';
+    if(!byGen[key])byGen[key]=[];
+    byGen[key].push(m);
+  });
+  // Sort within each group
+  Object.keys(byGen).forEach(k=>{ byGen[k]=sortMice(byGen[k]); });
+
+  // Sort generations: F0 < F1 < F2 ... then unknown
+  const parseF=g=>{if(g==='__none__')return 9999;const m=g.match(/[Ff](\d+)/);return m?parseInt(m[1]):8888;};
+  const sorted=Object.keys(byGen).sort((a,b)=>parseF(a)-parseF(b));
+
+  if(!sorted.length){
+    document.getElementById('gen-grid').innerHTML='<div style="text-align:center;padding:3rem;color:#bbb;font-size:13px;width:100%">表示できる個体がありません</div>';
+    return;
+  }
+
+  let html='';
+  sorted.forEach(gen=>{
+    const mice=byGen[gen];
+    const label=gen==='__none__'?'世代未設定':gen;
+    const isNone=gen==='__none__';
+    const isCol=!!GEN_COL[gen];
+
+    const ko=mice.filter(m=>m.geno==='-/- (KO)').length;
+    const het=mice.filter(m=>m.geno==='+/- (HET)').length;
+    const wt=mice.filter(m=>m.geno==='+/+ (WT)').length;
+    const unk=mice.length-ko-het-wt;
+    const male=mice.filter(m=>m.sex==='♂').length;
+    const female=mice.filter(m=>m.sex==='♀').length;
+    const alive=mice.filter(m=>m.status==='生存'||m.status==='交配中').length;
+    const total=mice.length;
+
+    // Proportion bar
+    const barKo=total?Math.round(ko/total*100):0;
+    const barHet=total?Math.round(het/total*100):0;
+    const barWt=total?Math.round(wt/total*100):0;
+
+    // Genotype mini-badges
+    const genoBadges=[
+      ko>0?`<span class="badge ko">${ko} KO</span>`:'',
+      het>0?`<span class="badge het">${het} HET</span>`:'',
+      wt>0?`<span class="badge wt">${wt} WT</span>`:'',
+      unk>0?`<span style="font-size:11px;color:#bbb">${unk} 未判定</span>`:'',
+    ].filter(Boolean).join('');
+
+    const rows=mice.map(m=>{
+      const cInfo=m.cage?`<span class="cage-badge">${m.cage}</span>`:'';
+      return`<div class="gen-row">
+        <span class="mid" onclick="openPedigree('${m.id}')" title="家系図">${m.mid}</span>
+        <div class="minfo">${sBadge(m.sex)}${lBadge(m.line)}${gBadge(m.geno)}${stBadge(m.status,m.id)}${cInfo}</div>
+        <span style="flex-shrink:0">${weekAge(m.dob)}</span>
+        <div style="display:flex;gap:3px;flex-shrink:0">
+          <button class="btn sm" onclick="editMouseById('${m.id}')">編</button>
+          <button class="btn sm red" onclick="delMouse('${m.id}')">×</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    html+=`<div class="gen-section ${isCol?'col':''}" data-gen="${gen}">
+      <div class="gen-hdr" onclick="toggleGenCol('${gen}')">
+        <span class="gen-tag ${isNone?'none':''}">${label}</span>
+        <div class="gen-summary">
+          <span class="gen-cnt">${alive}匹生存 / 計${total}匹</span>
+          ${genoBadges}
+          <span style="font-size:11px;color:#aaa;margin-left:2px">♂${male} ♀${female}</span>
+        </div>
+        <div class="gen-bar" title="KO/HET/WTの比率">
+          <div class="gen-bar-ko" style="width:${barKo}%"></div>
+          <div class="gen-bar-het" style="width:${barHet}%"></div>
+          <div class="gen-bar-wt" style="width:${barWt}%"></div>
+        </div>
+        <span class="gen-collapse">▾</span>
+      </div>
+      <div class="gen-body"><div>${rows}</div></div>
+    </div>`;
+  });
+
+  document.getElementById('gen-grid').innerHTML=html;
+}
+
+function render(){renderColony();}
+
+
+
+function renderColony(){
+  const search=document.getElementById('g-search').value.toLowerCase();
+  const lf=document.getElementById('f-line').value;
+  const gf=document.getElementById('f-geno').value;
+  const hideDead=document.getElementById('f-dead').checked;
+
+  function getMice(cageNo){
+    return D.mice.filter(m=>{
+      if(m.cage!==cageNo)return false;
+      if(hideDead&&m.status==='死亡')return false;
+      if(lf&&m.line!==lf)return false;
+      if(gf&&m.geno!==gf)return false;
+      if(search){const q=(m.mid+m.cage+(m.note||'')+(m.sire||'')+(m.dam||'')).toLowerCase();if(!q.includes(search))return false;}
+      return true;
+    });
+  }
+
+  const alive=D.mice.filter(m=>m.status==='生存'||m.status==='交配中').length;
+  const ko=D.mice.filter(m=>m.geno==='-/- (KO)').length;
+  const het=D.mice.filter(m=>m.geno==='+/- (HET)').length;
+  const undetermined=D.mice.filter(m=>(!m.geno||m.geno==='未判定')&&m.status!=='死亡'&&m.status!=='譲渡').length;
+  document.getElementById('col-stats').innerHTML=`
+    <div class="stat"><div class="stat-l">ケージ数</div><div class="stat-v">${D.cages.length}</div></div>
+    <div class="stat"><div class="stat-l">生存個体</div><div class="stat-v">${alive}</div></div>
+    <div class="stat"><div class="stat-l">KO</div><div class="stat-v">${ko}</div></div>
+    <div class="stat"><div class="stat-l">HET</div><div class="stat-v">${het}</div></div>
+    <div class="stat" style="${undetermined>0?'border-color:#F5C75A':''}"><div class="stat-l" style="${undetermined>0?'color:#854F0B':''}">未判定</div><div class="stat-v" style="${undetermined>0?'color:#854F0B':''}">${undetermined}</div></div>
+  `;
+
+  const cages=D.cages.filter(c=>{
+    if(lf&&c.line!==lf&&getMice(c.no).length===0)return false;
+    if(search){const cm=(c.no+c.loc+(c.note||'')).toLowerCase().includes(search);return cm||getMice(c.no).length>0;}
+    return true;
+  });
+
+  let html='';
+  cages.forEach(c=>{
+    const mice=getMice(c.no);
+    const all=D.mice.filter(m=>m.cage===c.no);
+    const isCol=!!COL[c.id];
+    const la=c.line?`data-line="${c.line}"`:'';
+    const deadCnt=all.filter(m=>m.status==='死亡').length;
+    const deadNote=hideDead&&deadCnt?`<span style="font-size:10px;color:#bbb;margin-left:4px">(死亡${deadCnt}匹非表示)</span>`:'';
+
+    const rows=mice.map(m=>`
+      <div class="mouse-row">
+        <span class="mid" onclick="openPedigree('${m.id}')" title="家系図を表示">${m.mid}</span>
+        <div class="minfo">${sBadge(m.sex)}${lBadge(m.line)}${gBadge(m.geno)}${stBadge(m.status,m.id)}<span class="mage">${weekAge(m.dob)}</span></div>
+        <div style="display:flex;gap:3px;flex-shrink:0">
+          <button class="btn sm" onclick="openMoveModal('${m.id}')" title="ケージ移動">→</button>
+          <button class="btn sm" onclick="editMouseById('${m.id}')">編</button>
+          <button class="btn sm red" onclick="delMouse('${m.id}')">×</button>
+        </div>
+      </div>`).join('');
+
+    const badges=`${lBadge(c.line)}${gBadge(c.geno)}${sBadge(c.sex)}`;
+    html+=`<div class="cage-card ${isCol?'col':''}" data-id="${c.id}" ${la}>
+      <div class="cage-hdr">
+        <div class="cage-hdr-l">
+          <div style="display:flex;align-items:center;gap:6px"><span class="cage-no">${c.no}</span>${badges}</div>
+          ${c.loc||c.note?`<div class="cage-meta">${[c.loc,c.note].filter(Boolean).join('　')}</div>`:''}
+        </div>
+        <div class="cage-hdr-r">
+          <div style="display:flex;align-items:center;gap:3px">
+            <span class="cage-cnt">${all.length}匹${deadNote}</span>
+            <button class="col-btn" onclick="toggleCol('${c.id}')">▾</button>
+          </div>
+          <div class="cage-btns">
+            <button class="btn sm blue" onclick="openAddMouse('${c.no}')">+個体</button>
+            <button class="btn sm" onclick="editCage('${c.id}')">編集</button>
+            <button class="btn sm red" onclick="delCage('${c.id}')">削除</button>
+          </div>
+        </div>
+      </div>
+      <div class="cage-body"><div class="mouse-list">${mice.length?rows:'<div class="cage-empty">個体なし</div>'}</div></div>
+    </div>`;
+  });
+
+  // Unassigned
+  const unassigned=D.mice.filter(m=>{
+    if(m.cage&&D.cages.find(c=>c.no===m.cage))return false;
+    if(hideDead&&m.status==='死亡')return false;
+    if(lf&&m.line!==lf)return false;
+    if(gf&&m.geno!==gf)return false;
+    if(search&&!(m.mid+(m.cage||'')+(m.note||'')).toLowerCase().includes(search))return false;
+    return true;
+  });
+  if(unassigned.length){
+    const rows=unassigned.map(m=>`
+      <div class="mouse-row">
+        <span class="mid" onclick="openPedigree('${m.id}')">${m.mid}</span>
+        <div class="minfo">${sBadge(m.sex)}${lBadge(m.line)}${gBadge(m.geno)}${stBadge(m.status,m.id)}<span class="mage">${weekAge(m.dob)}</span></div>
+        <div style="display:flex;gap:3px;flex-shrink:0">
+          <button class="btn sm" onclick="openMoveModal('${m.id}')">→</button>
+          <button class="btn sm" onclick="editMouseById('${m.id}')">編</button>
+          <button class="btn sm red" onclick="delMouse('${m.id}')">×</button>
+        </div>
+      </div>`).join('');
+    html+=`<div class="cage-card unassigned">
+      <div class="cage-hdr"><div class="cage-hdr-l"><span class="cage-no" style="color:#aaa;font-size:12px">未割当</span></div><span class="cage-cnt" style="margin-left:auto">${unassigned.length}匹</span></div>
+      <div class="cage-body"><div class="mouse-list">${rows}</div></div>
+    </div>`;
+  }
+
+  document.getElementById('cage-grid').innerHTML=html||`<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#bbb;font-size:13px">ケージがありません。右上の「+ケージ」から追加してください。</div>`;
+  if(VIEW==='gen') renderByGen(D.mice);
+}
+
+function toggleCol(id){COL[id]=!COL[id];saveCol();const card=document.querySelector(`.cage-card[data-id="${id}"]`);if(card)card.classList.toggle('col',!!COL[id]);}
+
+/* ══════════════ CAGE CRUD ══════════════ */
+function openCageModal(){
+  document.getElementById('m-cage-title').textContent='ケージを追加';
+  document.getElementById('mc-id').value='';
+  ['mc-no','mc-loc','mc-note'].forEach(id=>document.getElementById(id).value='');
+  ['mc-line','mc-geno','mc-sex'].forEach(id=>document.getElementById(id).value='');
+  openModal('m-cage');
+}
+function editCage(id){
+  const c=D.cages.find(x=>x.id===id);if(!c)return;
+  document.getElementById('m-cage-title').textContent='ケージを編集';
+  document.getElementById('mc-id').value=c.id;
+  document.getElementById('mc-no').value=c.no||'';
+  document.getElementById('mc-loc').value=c.loc||'';
+  document.getElementById('mc-line').value=c.line||'';
+  document.getElementById('mc-geno').value=c.geno||'';
+  document.getElementById('mc-sex').value=c.sex||'';
+  document.getElementById('mc-note').value=c.note||'';
+  openModal('m-cage');
+}
+function saveCage(){
+  const no=document.getElementById('mc-no').value.trim();
+  if(!no){alert('ケージ番号は必須です');return;}
+  const eid=document.getElementById('mc-id').value;
+  const obj={id:eid||uid(),no,loc:document.getElementById('mc-loc').value,line:document.getElementById('mc-line').value,geno:document.getElementById('mc-geno').value,sex:document.getElementById('mc-sex').value,note:document.getElementById('mc-note').value};
+  if(eid){const i=D.cages.findIndex(x=>x.id===eid);if(i>=0)D.cages[i]=obj;}else D.cages.push(obj);
+  save();closeModal('m-cage');renderColony();
+}
+function delCage(id){
+  const c=D.cages.find(x=>x.id===id);if(!c)return;
+  const cnt=D.mice.filter(m=>m.cage===c.no).length;
+  if(!confirm(cnt>0?`ケージ ${c.no} に ${cnt} 匹います。削除すると未割当になります。続けますか？`:`ケージ ${c.no} を削除しますか？`))return;
+  D.cages=D.cages.filter(x=>x.id!==id);save();renderColony();
+}
+
+/* ══════════════ MOUSE CRUD ══════════════ */
+function buildParentOpts(sex,excludeMid){
+  const opts=D.mice.filter(m=>m.sex===sex&&m.mid!==excludeMid&&m.status!=='譲渡')
+    .sort((a,b)=>a.mid.localeCompare(b.mid));
+  const gS=g=>g?g.replace(' (KO)','').replace(' (HET)','').replace(' (WT)',''):'?';
+  return'<option value="">— なし —</option>'+opts.map(m=>{
+    const info=[gS(m.geno),m.line,m.cage?'C:'+m.cage:''].filter(Boolean).join(' ');
+    return`<option value="${m.mid}">${m.mid}  [${info}]</option>`;
+  }).join('');
+}
+function showParentPreview(which){
+  const val=document.getElementById(`mm-${which}`).value;
+  const el=document.getElementById(`mm-${which}-prev`);
+  if(!val){el.innerHTML='';return;}
+  const m=D.mice.find(x=>x.mid===val);
+  if(!m){el.innerHTML='';return;}
+  const gcol={'- /- (KO)':'#633806','+/- (HET)':'#0C447C','+/+ (WT)':'#27500A'};
+  const col=gcol[m.geno]||'#888';
+  el.innerHTML=[m.geno?`<span style="color:${col};font-weight:500">${m.geno}</span>`:'',m.line?`系統 ${m.line}`:'',m.cage?`ケージ ${m.cage}`:''].filter(Boolean).join('　·　');
+}
+function onParentChange(){
+  showParentPreview('sire');showParentPreview('dam');
+  const s=document.getElementById('mm-sire').value;
+  const d=document.getElementById('mm-dam').value;
+  document.getElementById('mm-inbreed').innerHTML=inbreedHTML(s,d);
+}
+function autoCageLine(){
+  const cage=document.getElementById('mm-cage').value;
+  const c=D.cages.find(x=>x.no===cage);
+  if(c&&c.line&&!document.getElementById('mm-line').value)document.getElementById('mm-line').value=c.line;
+}
+
+function openAddMouse(cageNo){
+  document.getElementById('m-mouse-title').textContent='個体を追加'+(cageNo?` → ${cageNo}`:'');
+  document.getElementById('mm-id').value='';
+  ['mm-mid','mm-cage','mm-gen','mm-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mm-cage').value=cageNo||'';
+  document.getElementById('mm-line').value='';
+  document.getElementById('mm-sex').value='♂';
+  document.getElementById('mm-geno').value='-/- (KO)';
+  document.getElementById('mm-status').value='生存';
+  document.getElementById('mm-dob').value='';
+  document.getElementById('mm-sire').innerHTML=buildParentOpts('♂','');
+  document.getElementById('mm-dam').innerHTML=buildParentOpts('♀','');
+  document.getElementById('mm-sire-prev').innerHTML='';
+  document.getElementById('mm-dam-prev').innerHTML='';
+  document.getElementById('mm-inbreed').innerHTML='';
+  if(cageNo){const c=D.cages.find(x=>x.no===cageNo);if(c&&c.line&&!c.line.includes('/'))document.getElementById('mm-line').value=c.line;}
+  openModal('m-mouse');
+}
+function editMouseById(id){
+  const m=D.mice.find(x=>x.id===id);if(!m)return;
+  document.getElementById('m-mouse-title').textContent='個体を編集';
+  document.getElementById('mm-id').value=m.id;
+  document.getElementById('mm-mid').value=m.mid||'';
+  document.getElementById('mm-line').value=m.line||'';
+  document.getElementById('mm-sex').value=m.sex||'♂';
+  document.getElementById('mm-geno').value=m.geno||'-/- (KO)';
+  document.getElementById('mm-dob').value=m.dob||'';
+  document.getElementById('mm-cage').value=m.cage||'';
+  document.getElementById('mm-gen').value=m.gen||'';
+  document.getElementById('mm-status').value=m.status||'生存';
+  document.getElementById('mm-note').value=m.note||'';
+  document.getElementById('mm-sire').innerHTML=buildParentOpts('♂',m.mid);
+  document.getElementById('mm-dam').innerHTML=buildParentOpts('♀',m.mid);
+  document.getElementById('mm-sire').value=m.sire||'';
+  document.getElementById('mm-dam').value=m.dam||'';
+  showParentPreview('sire');showParentPreview('dam');
+  document.getElementById('mm-inbreed').innerHTML=inbreedHTML(m.sire||'',m.dam||'');
+  openModal('m-mouse');
+}
+function saveMouse(){
+  const mid=document.getElementById('mm-mid').value.trim();
+  if(!mid){alert('個体IDは必須です');return;}
+  const eid=document.getElementById('mm-id').value;
+  const obj={id:eid||uid(),mid,line:document.getElementById('mm-line').value,sex:document.getElementById('mm-sex').value,geno:document.getElementById('mm-geno').value,dob:document.getElementById('mm-dob').value,cage:document.getElementById('mm-cage').value,gen:document.getElementById('mm-gen').value,sire:document.getElementById('mm-sire').value||'',dam:document.getElementById('mm-dam').value||'',status:document.getElementById('mm-status').value,note:document.getElementById('mm-note').value};
+  if(eid){const i=D.mice.findIndex(x=>x.id===eid);if(i>=0)D.mice[i]=obj;}else D.mice.push(obj);
+  save();closeModal('m-mouse');renderColony();
+}
+function delMouse(id){if(!confirm('この個体を削除しますか？'))return;D.mice=D.mice.filter(x=>x.id!==id);save();renderColony();}
+
+function openMoveModal(id){
+  const m=D.mice.find(x=>x.id===id);if(!m)return;
+  document.getElementById('mv-mid').value=id;
+  document.getElementById('mv-label').textContent=`${m.mid}（現在: ${m.cage||'未割当'}）`;
+  const sel=document.getElementById('mv-cage');
+  sel.innerHTML='<option value="">— 未割当 —</option>'+D.cages.map(c=>`<option value="${c.no}" ${c.no===m.cage?'selected':''}>${c.no}${c.loc?' ('+c.loc+')':''}</option>`).join('');
+  openModal('m-move');
+}
+function doMove(){
+  const id=document.getElementById('mv-mid').value;
+  const m=D.mice.find(x=>x.id===id);if(!m)return;
+  m.cage=document.getElementById('mv-cage').value;
+  save();closeModal('m-move');renderColony();
+}
+
+/* ══════════════ BREEDING ══════════════ */
+function buildBreedParentOpts(sex){
+  const opts=D.mice.filter(m=>m.sex===sex&&m.status!=='譲渡').sort((a,b)=>a.mid.localeCompare(b.mid));
+  const gS=g=>g?g.replace(' (KO)','').replace(' (HET)','').replace(' (WT)',''):'?';
+  return'<option value="">— 選択 —</option>'+opts.map(m=>{
+    const info=[gS(m.geno),m.line,m.cage?'C:'+m.cage:''].filter(Boolean).join(' ');
+    return`<option value="${m.mid}">${m.mid}  [${info}]</option>`;
+  }).join('');
+}
+
+function onBreedParentChange(){
+  const maleId=document.getElementById('mb-male').value;
+  const femaleId=document.getElementById('mb-female').value;
+  const maleM=D.mice.find(m=>m.mid===maleId);
+  const femM=D.mice.find(m=>m.mid===femaleId);
+
+  // Cross-cage info
+  let crossHtml='';
+  if(maleM&&femM){
+    const mCage=maleM.cage||'未割当';const fCage=femM.cage||'未割当';
+    const sameOrDiff=mCage===fCage?'同一ケージ':'異なるケージ（クロスケージ交配）';
+    crossHtml=`<div class="cross-info">
+      <strong>♂</strong> ${maleId} — ケージ <strong>${mCage}</strong>
+      &nbsp;×&nbsp;
+      <strong>♀</strong> ${femaleId} — ケージ <strong>${fCage}</strong>
+      <span style="margin-left:auto;color:#999">${sameOrDiff}</span>
+    </div>`;
+  }
+  document.getElementById('mb-cross-info').innerHTML=crossHtml;
+  document.getElementById('mb-inbreed').innerHTML=maleId&&femaleId?inbreedHTML(maleId,femaleId):'';
+  updateMendel();
+}
+
+function updateMendel(){
+  const maleId=document.getElementById('mb-male').value;
+  const femaleId=document.getElementById('mb-female').value;
+  const maleM=D.mice.find(m=>m.mid===maleId);
+  const femM=D.mice.find(m=>m.mid===femaleId);
+  const g1=genoKey(maleM?.geno);const g2=genoKey(femM?.geno);
+  const pred=mendelPredict(g1,g2);
+  const litter=document.getElementById('mb-litter')?.value||0;
+  const cross=maleM&&femM?`${genoLabel(g1)} × ${genoLabel(g2)}`:'';
+  document.getElementById('mb-mendel').innerHTML=pred?mendelHTML(pred,litter,cross):'';
+}
+
+function renderBreeding(){
+  const search=document.getElementById('b-search').value.toLowerCase();
+  const sf=document.getElementById('b-stat-f').value;
+  const rows=D.breedings.filter(b=>
+    (!search||(b.male+b.female+(b.note||'')).toLowerCase().includes(search))&&
+    (!sf||b.status===sf)
+  );
+  const active=D.breedings.filter(b=>b.status==='交配中').length;
+  const total=D.breedings.reduce((a,b)=>a+(+b.litter||0),0);
+  document.getElementById('breed-stats').innerHTML=`
+    <div class="stat"><div class="stat-l">交配記録</div><div class="stat-v">${D.breedings.length}</div></div>
+    <div class="stat"><div class="stat-l">交配中</div><div class="stat-v">${active}</div></div>
+    <div class="stat"><div class="stat-l">出産済み</div><div class="stat-v">${D.breedings.filter(b=>b.birth).length}</div></div>
+    <div class="stat"><div class="stat-l">総仔数</div><div class="stat-v">${total}</div></div>
+  `;
+  const maleM=mid=>D.mice.find(m=>m.mid===mid);
+  document.getElementById('breed-tbody').innerHTML=rows.length?rows.map(b=>{
+    const mm=maleM(b.male);const fm=maleM(b.female);
+    const g1=genoKey(mm?.geno);const g2=genoKey(fm?.geno);
+    const pred=b.mendelPred||mendelPredict(g1,g2);
+    const crossCage=mm&&fm&&mm.cage!==fm.cage?`<span style="font-size:10px;color:#aaa">C${mm.cage||'?'}×C${fm.cage||'?'}</span>`:'';
+    const mInfo=`<strong>${b.male||'-'}</strong>${mm?' <span style="font-size:10px;color:#888">'+gBadge(mm.geno)+'</span>':''}`;
+    const fInfo=`<strong>${b.female||'-'}</strong>${fm?' <span style="font-size:10px;color:#888">'+gBadge(fm.geno)+'</span>':''}`;
+    return`<tr>
+      <td>${mInfo}</td><td>${fInfo}</td>
+      <td>${crossCage}</td>
+      <td style="min-width:100px">${mendelPillsHTML(pred,b.litter)}</td>
+      <td>${b.paired||'-'}</td><td>${b.birth||'-'}</td>
+      <td>${b.litter!=null&&b.litter!==''?b.litter+'匹':'-'}</td>
+      <td>${b.wean||'-'}</td>
+      <td>${stBadgeB(b.status)}</td>
+      <td style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.note||'-'}</td>
+      <td style="white-space:nowrap">
+        <button class="act" onclick="editBreed('${b.id}')">編集</button>
+        <button class="act del" onclick="delBreed('${b.id}')">削除</button>
+      </td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="11" class="empty">交配記録がありません</td></tr>`;
+}
+
+function openBreedModal(){
+  document.getElementById('m-breed-title').textContent='交配記録を追加';
+  document.getElementById('mb-id').value='';
+  ['mb-litter','mb-note','mb-off-cage'].forEach(id=>document.getElementById(id).value='');
+  ['mb-paired','mb-birth','mb-wean'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mb-male').innerHTML=buildBreedParentOpts('♂');
+  document.getElementById('mb-female').innerHTML=buildBreedParentOpts('♀');
+  document.getElementById('mb-status').value='交配中';
+  ['mb-cross-info','mb-inbreed','mb-mendel'].forEach(id=>document.getElementById(id).innerHTML='');
+  openModal('m-breed');
+}
+function editBreed(id){
+  const b=D.breedings.find(x=>x.id===id);if(!b)return;
+  document.getElementById('m-breed-title').textContent='交配記録を編集';
+  document.getElementById('mb-id').value=b.id;
+  document.getElementById('mb-male').innerHTML=buildBreedParentOpts('♂');
+  document.getElementById('mb-female').innerHTML=buildBreedParentOpts('♀');
+  document.getElementById('mb-male').value=b.male||'';
+  document.getElementById('mb-female').value=b.female||'';
+  document.getElementById('mb-paired').value=b.paired||'';
+  document.getElementById('mb-birth').value=b.birth||'';
+  document.getElementById('mb-litter').value=b.litter||'';
+  document.getElementById('mb-wean').value=b.wean||'';
+  document.getElementById('mb-status').value=b.status||'交配中';
+  document.getElementById('mb-off-cage').value=b.offCage||'';
+  document.getElementById('mb-note').value=b.note||'';
+  onBreedParentChange();
+  openModal('m-breed');
+}
+function saveBreed(){
+  const male=document.getElementById('mb-male').value;
+  const female=document.getElementById('mb-female').value;
+  const mm=D.mice.find(m=>m.mid===male);const fm=D.mice.find(m=>m.mid===female);
+  const g1=genoKey(mm?.geno);const g2=genoKey(fm?.geno);
+  const pred=mendelPredict(g1,g2);
+  const eid=document.getElementById('mb-id').value;
+  const obj={id:eid||uid(),male,female,maleLine:mm?.line||'',femaleLine:fm?.line||'',maleGeno:g1,femaleGeno:g2,mendelPred:pred,lineCombo:mm&&fm?`${mm.line||'?'} × ${fm.line||'?'}`:'',paired:document.getElementById('mb-paired').value,birth:document.getElementById('mb-birth').value,litter:document.getElementById('mb-litter').value,wean:document.getElementById('mb-wean').value,status:document.getElementById('mb-status').value,offCage:document.getElementById('mb-off-cage').value,note:document.getElementById('mb-note').value};
+  if(eid){const i=D.breedings.findIndex(x=>x.id===eid);if(i>=0)D.breedings[i]=obj;}else D.breedings.unshift(obj);
+  save();closeModal('m-breed');renderBreeding();
+}
+function delBreed(id){if(!confirm('この交配記録を削除しますか？'))return;D.breedings=D.breedings.filter(x=>x.id!==id);save();renderBreeding();}
+
+/* ══════════════ GENOTYPING ══════════════ */
+let GT={};
+function gtClear(){GT={};renderGeno();}
+
+function renderGeno(){
+  const search=document.getElementById('gt-search').value.toLowerCase();
+  const cageF=document.getElementById('gt-cage-f').value;
+  const hideDone=document.getElementById('gt-hide-done').checked;
+
+  const cageFilter=document.getElementById('gt-cage-f');
+  const cur=cageFilter.value;
+  const cageNos=[...new Set(D.mice.filter(m=>!m.geno||m.geno==='未判定').map(m=>m.cage).filter(Boolean))].sort();
+  cageFilter.innerHTML='<option value="">すべてのケージ</option>'+cageNos.map(c=>`<option value="${c}" ${c===cur?'selected':''}>${c}</option>`).join('');
+
+  const undetermined=D.mice.filter(m=>(!m.geno||m.geno==='未判定')&&m.status!=='死亡'&&m.status!=='譲渡');
+  const urgent=undetermined.filter(m=>{const w=dayAge(m.dob);return w!==null&&w>=42;}).length;
+  const done=Object.values(GT).filter(Boolean).length;
+  document.getElementById('geno-stats').innerHTML=`
+    <div class="stat"><div class="stat-l">未判定（全体）</div><div class="stat-v">${undetermined.length}</div></div>
+    <div class="stat" style="${urgent>0?'border-color:#F09595':''}"><div class="stat-l" style="${urgent>0?'color:#c0392b':''}">6週超（急ぎ）</div><div class="stat-v" style="${urgent>0?'color:#c0392b':''}">${urgent}</div></div>
+    <div class="stat" style="${done>0?'border-color:#9FE1CB':''}"><div class="stat-l" style="${done>0?'color:#085041':''}">今回完了</div><div class="stat-v" style="${done>0?'color:#085041':''}">${done}</div>
+      ${undetermined.length>0?`<div class="prog-bar"><div class="prog-fill" style="width:${Math.round(done/undetermined.length*100)}%"></div></div>`:''}
+    </div>
+  `;
+
+  const filtered=undetermined.filter(m=>{
+    if(cageF&&m.cage!==cageF)return false;
+    if(search&&!m.mid.toLowerCase().includes(search))return false;
+    return true;
+  });
+
+  if(!filtered.length){document.getElementById('geno-body').innerHTML='<div class="empty">未判定の個体はありません 🎉</div>';return;}
+
+  const byC={};
+  filtered.forEach(m=>{const k=m.cage||'__';if(!byC[k])byC[k]=[];byC[k].push(m);});
+
+  const geopts=['','- /- (KO)','+/- (HET)','+/+ (WT)'].map(v=>`<option value="${v}">${v||'— 選択 —'}</option>`).join('');
+
+  let html='';
+  Object.entries(byC).sort().forEach(([cage,mice])=>{
+    const label=cage==='__'?'未割当':'ケージ '+cage;
+    const doneInCage=mice.filter(m=>GT[m.id]).length;
+    const vis=hideDone?mice.filter(m=>!GT[m.id]):mice;
+    if(!vis.length)return;
+    const rows=vis.map(m=>{
+      const isDone=!!GT[m.id];
+      const d=dayAge(m.dob);const w=d!==null?Math.floor(d/7):null;
+      const urgentStyle=w!==null&&w>=6?'color:#c0392b;font-weight:500':w!==null&&w>=4?'color:#E07B20':'';
+      const sireM=D.mice.find(x=>x.mid===m.sire);const damM=D.mice.find(x=>x.mid===m.dam);
+      const parentPred=(()=>{
+        const g1=genoKey(sireM?.geno);const g2=genoKey(damM?.geno);
+        const p=mendelPredict(g1,g2);if(!p)return'';
+        return[{k:'KO',c:'mpill-ko'},{k:'HET',c:'mpill-het'},{k:'WT',c:'mpill-wt'}].filter(x=>p[x.k]>0).map(x=>`<span class="mpill ${x.c}">${p[x.k]}%</span>`).join(' ');
+      })();
+      return`<tr class="${isDone?'done':''}">
+        <td><input type="checkbox" ${isDone?'checked':''} onchange="GT['${m.id}']=this.checked;renderGeno()" style="width:auto;cursor:pointer"></td>
+        <td><strong style="font-family:monospace;font-size:12px">${m.mid}</strong></td>
+        <td>${sBadge(m.sex)}</td>
+        <td>${lBadge(m.line)}</td>
+        <td style="${urgentStyle};font-size:12px">${w!==null?w+'w':'–'}</td>
+        <td style="font-size:11px;color:#888">${[m.sire?'♂'+m.sire:'',m.dam?'♀'+m.dam:''].filter(Boolean).join(' ')}</td>
+        <td>${parentPred}</td>
+        <td>
+          <div style="display:flex;gap:5px;align-items:center">
+            <select class="gsel" id="gt-s-${m.id}">${geopts}</select>
+            <button class="btn sm green" onclick="gtApply('${m.id}')">確定</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    html+=`<div class="gt-group">
+      <div class="gt-ghdr">${label}<span style="margin-left:auto;font-weight:400">${doneInCage}/${mice.length} 完了</span></div>
+      <table class="gt-tbl"><thead><tr><th></th><th>ID</th><th>性別</th><th>系統</th><th>週齢</th><th>親</th><th>予測</th><th style="min-width:190px">遺伝子型確定</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>`;
+  });
+  document.getElementById('geno-body').innerHTML=html;
+}
+function gtApply(id){
+  const sel=document.getElementById('gt-s-'+id);if(!sel||!sel.value)return;
+  const m=D.mice.find(x=>x.id===id);if(!m)return;
+  m.geno=sel.value;GT[id]=true;save();renderGeno();renderColony();
+}
+
+/* ══════════════ PEDIGREE ══════════════ */
+let pedFocus=null,pedHist=[];
+function openPedigree(id){pedHist=[];pedFocus=id;document.getElementById('ped-back').style.display='none';drawPed(id);document.getElementById('m-ped').classList.add('on');}
+function pedBack(){if(!pedHist.length)return;pedFocus=pedHist.pop();if(!pedHist.length)document.getElementById('ped-back').style.display='none';drawPed(pedFocus);}
+function pedNav(id){pedHist.push(pedFocus);pedFocus=id;document.getElementById('ped-back').style.display='inline-block';drawPed(id);}
+
+function nodeColor(m){
+  if(!m)return{f:'#f5f5f2',s:'#ccc',t:'#aaa'};
+  if(m.geno&&m.geno.includes('-/-'))return{f:'#FAEEDA',s:'#E07B20',t:'#633806'};
+  if(m.geno&&m.geno.includes('+/-'))return{f:'#E6F1FB',s:'#378ADD',t:'#0C447C'};
+  if(m.geno&&m.geno.includes('+/+'))return{f:'#EAF3DE',s:'#1D9E75',t:'#27500A'};
+  return{f:'#f5f5f2',s:'#ccc',t:'#888'};
+}
+
+function drawPed(focusId){
+  const focal=D.mice.find(m=>m.id===focusId);if(!focal)return;
+  const find=mid=>D.mice.find(m=>m.mid===mid)||null;
+  const sire=find(focal.sire);const dam=find(focal.dam);
+  const ppS=sire?find(sire.sire):null;const ppD=sire?find(sire.dam):null;
+  const mpS=dam?find(dam.sire):null;const mpD=dam?find(dam.dam):null;
+  const children=D.mice.filter(m=>m.sire===focal.mid||m.dam===focal.mid);
+
+  const w=dayAge(focal.dob)!==null?Math.floor(dayAge(focal.dob)/7)+'w':'';
+  document.getElementById('ped-title').textContent=focal.mid+' の家系図';
+  document.getElementById('ped-sub').textContent=[focal.sex,focal.line,focal.geno,w,focal.cage?'C:'+focal.cage:''].filter(Boolean).join('  ·  ');
+
+  const NW=132,NH=58,NR=7,HGAP=16,VGAP=50;
+  const ROW=NH+VGAP;
+  const rowXs=n=>{const tw=n*NW+(n-1)*HGAP;const SX=(SVW-tw)/2;return Array.from({length:n},(_,i)=>SX+i*(NW+HGAP));};
+  const kidN=Math.min(children.length,6);
+  const SVW=Math.max(4*(NW+HGAP)+40, kidN>0?(kidN*(NW+HGAP)+40):300, 500);
+  const SVH=4*ROW+60;
+  const ry=[30,30+ROW,30+2*ROW,30+3*ROW];
+  const gpXs=rowXs(4),parXs=rowXs(2),focXs=rowXs(1),kidXs=rowXs(Math.max(kidN,1));
+
+  function node(m,x,y,isFocal=false,ghost=false,ghostLabel=''){
+    if(ghost){return`<g><rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${NR}" fill="#fafaf8" stroke="#e0e0d8" stroke-width="0.5" stroke-dasharray="4 3"/><text x="${x+NW/2}" y="${y+NH/2+4}" text-anchor="middle" font-size="10" fill="#ccc">${ghostLabel}</text></g>`;}
+    const col=nodeColor(m);
+    const sw=isFocal?2.5:1;const sc=isFocal?'#534AB7':col.s;const sf=isFocal?'#EEEDFE':col.f;
+    const label=m.mid.length>13?m.mid.slice(0,12)+'…':m.mid;
+    const gs=g=>g?g.replace(' (KO)','').replace(' (HET)','').replace(' (WT)',''):'未判定';
+    const click=!isFocal?`style="cursor:pointer" onclick="pedNav('${m.id}')"`:'' ;
+    const hover=!isFocal?`<rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${NR}" fill="transparent" onclick="pedNav('${m.id}')" style="cursor:pointer"/>`:'';
+    return`<g ${click}><rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${NR}" fill="${sf}" stroke="${sc}" stroke-width="${sw}"/>
+      <text x="${x+NW/2}" y="${y+15}" text-anchor="middle" font-size="11" font-weight="600" fill="${isFocal?'#3C3489':col.t}">${label}</text>
+      <text x="${x+NW/2}" y="${y+28}" text-anchor="middle" font-size="10" fill="${col.t}">${m.sex||''} ${gs(m.geno)}</text>
+      <text x="${x+NW/2}" y="${y+41}" text-anchor="middle" font-size="9" fill="#bbb">${[m.line,m.cage?'C:'+m.cage:''].filter(Boolean).join(' · ')}</text>
+      ${hover}</g>`;
+  }
+  function ln(x1,y1,x2,y2){return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ddd" stroke-width="1.2"/>`;}
+
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${SVW}" height="${SVH}" viewBox="0 0 ${SVW} ${SVH}" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">`;
+
+  // GP row
+  [[ppS,'父方祖父'],[ppD,'父方祖母'],[mpS,'母方祖父'],[mpD,'母方祖母']].forEach(([m,label],i)=>{s+=m?node(m,gpXs[i],ry[0]):node(null,gpXs[i],ry[0],false,true,label);});
+
+  // GP→parent connectors
+  const drawParentConn=(gp0x,gp1x,parCX,y0,y1)=>{
+    const midX=(gp0x+gp1x)/2;const midY=y0+NH+(y1-y0-NH)*0.4;
+    s+=`<path d="M${gp0x+NW/2},${y0+NH} V${midY} H${gp1x+NW/2} V${y0+NH}" stroke="#ddd" stroke-width="1" fill="none"/>`;
+    s+=ln(midX,midY,parCX,y1);
+  };
+  if(sire)drawParentConn(gpXs[0],gpXs[1],parXs[0]+NW/2,ry[0],ry[1]);
+  if(dam) drawParentConn(gpXs[2],gpXs[3],parXs[1]+NW/2,ry[0],ry[1]);
+
+  // Parent row
+  s+=sire?node(sire,parXs[0],ry[1]):node(null,parXs[0],ry[1],false,true,'父（不明）');
+  s+=dam ?node(dam, parXs[1],ry[1]):node(null,parXs[1],ry[1],false,true,'母（不明）');
+
+  // Parent→focal
+  const fCX=focXs[0]+NW/2;const pBot=ry[1]+NH;const fTop=ry[2];const midPF=pBot+(fTop-pBot)*0.4;
+  s+=`<path d="M${parXs[0]+NW/2},${pBot} V${midPF} H${parXs[1]+NW/2} V${pBot}" stroke="#bbb" stroke-width="1" fill="none"/>`;
+  s+=`<line x1="${fCX}" y1="${midPF}" x2="${fCX}" y2="${fTop}" stroke="#534AB7" stroke-width="1.5"/>`;
+
+  // Focal
+  s+=node(focal,focXs[0],ry[2],true);
+
+  // Focal→children
+  if(kidN>0){
+    const fBot=ry[2]+NH;const kTop=ry[3];const midFK=fBot+(kTop-fBot)*0.4;
+    s+=ln(fCX,fBot,fCX,midFK);
+    if(kidN===1){s+=ln(kidXs[0]+NW/2,midFK,kidXs[0]+NW/2,kTop);}
+    else{
+      s+=`<path d="M${kidXs[0]+NW/2},${midFK} H${kidXs[kidN-1]+NW/2}" stroke="#ddd" stroke-width="1" fill="none"/>`;
+      for(let i=0;i<kidN;i++)s+=ln(kidXs[i]+NW/2,midFK,kidXs[i]+NW/2,kTop);
+      s+=ln(fCX,midFK,fCX,midFK);
+    }
+    children.slice(0,6).forEach((kid,i)=>{s+=node(kid,kidXs[i],ry[3]);});
+    if(children.length>6)s+=`<text x="${SVW/2}" y="${ry[3]+NH+15}" text-anchor="middle" font-size="10" fill="#bbb">… 他 ${children.length-6} 匹</text>`;
+  }else{
+    s+=`<text x="${fCX}" y="${ry[3]+NH/2}" text-anchor="middle" font-size="11" fill="#ccc">子なし</text>`;
+  }
+
+  s+='</svg>';
+  document.getElementById('ped-body').innerHTML=s;
+}
+
+/* ══════════════ EXCEL EXPORT ══════════════ */
+function exportExcel(){
+  if(typeof XLSX==='undefined'){alert('SheetJSを読み込み中です。少々お待ちください。');return;}
+  const wb=XLSX.utils.book_new();
+  const gS=g=>g||'';
+  const wk=d=>{const v=dayAge(d);return v===null?'':Math.floor(v/7)+'w';};
+  const findM=mid=>D.mice.find(m=>m.mid===mid)||null;
+
+  // Sheet 1: Mice
+  const mH=['個体ID','性別','系統','遺伝子型','生年月日','週齢','ケージ','世代','状態','父ID','母ID','備考'];
+  const mR=D.mice.map(m=>[m.mid,m.sex||'',m.line||'',gS(m.geno),m.dob||'',wk(m.dob),m.cage||'',m.gen||'',m.status||'',m.sire||'',m.dam||'',m.note||'']);
+  const ws1=XLSX.utils.aoa_to_sheet([mH,...mR]);
+  ws1['!cols']=[10,6,8,10,12,6,10,6,8,10,10,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws1,'個体一覧');
+
+  // Sheet 2: Cages
+  const cH=['ケージNo','場所','系統','遺伝子型','性別','登録匹数','生存匹数','備考'];
+  const cR=D.cages.map(c=>{const mice=D.mice.filter(m=>m.cage===c.no);return[c.no,c.loc||'',c.line||'',c.geno||'',c.sex||'',mice.length,mice.filter(m=>m.status==='生存'||m.status==='交配中').length,c.note||''];});
+  const ws2=XLSX.utils.aoa_to_sheet([cH,...cR]);ws2['!cols']=[10,14,8,10,6,10,10,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws2,'ケージ一覧');
+
+  // Sheet 3: Pedigree
+  const pH=['個体ID','性別','系統','遺伝子型','状態','ケージ','世代','父ID','父系統','父遺伝子型','母ID','母系統','母遺伝子型','父方祖父ID','父方祖母ID','母方祖父ID','母方祖母ID','子個体数','子個体ID'];
+  const pR=D.mice.map(m=>{
+    const s=findM(m.sire);const d=findM(m.dam);
+    const ppS=s?findM(s.sire):null;const ppD=s?findM(s.dam):null;
+    const mpS=d?findM(d.sire):null;const mpD=d?findM(d.dam):null;
+    const kids=D.mice.filter(c=>c.sire===m.mid||c.dam===m.mid);
+    return[m.mid,m.sex||'',m.line||'',gS(m.geno),m.status||'',m.cage||'',m.gen||'',s?s.mid:'',s?s.line||'':'',s?gS(s.geno):'',d?d.mid:'',d?d.line||'':'',d?gS(d.geno):'',ppS?ppS.mid:'',ppD?ppD.mid:'',mpS?mpS.mid:'',mpD?mpD.mid:'',kids.length,kids.map(c=>c.mid).join(', ')];
+  });
+  const ws3=XLSX.utils.aoa_to_sheet([pH,...pR]);ws3['!cols']=[10,5,8,10,8,8,6,10,8,10,10,8,10,10,10,10,10,6,25].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws3,'家系図');
+
+  // Sheet 4: Breedings
+  const bH=['♂ID','♂系統','♂遺伝子型','♀ID','♀系統','♀遺伝子型','遺伝予測(KO%)','遺伝予測(HET%)','遺伝予測(WT%)','交配日','出産日','仔数','離乳日','仔ケージ','状態','備考'];
+  const bR=D.breedings.map(b=>[b.male||'',b.maleLine||'',{KO:'-/-',HET:'+/-',WT:'+/+'}[b.maleGeno]||'',b.female||'',b.femaleLine||'',{KO:'-/-',HET:'+/-',WT:'+/+'}[b.femaleGeno]||'',b.mendelPred?b.mendelPred.KO:'',b.mendelPred?b.mendelPred.HET:'',b.mendelPred?b.mendelPred.WT:'',b.paired||'',b.birth||'',b.litter!=null?+b.litter:'',b.wean||'',b.offCage||'',b.status||'',b.note||'']);
+  const ws4=XLSX.utils.aoa_to_sheet([bH,...bR]);ws4['!cols']=[10,8,10,10,8,10,10,10,10,12,12,6,12,10,8,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws4,'交配記録');
+
+  const today=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`MouseColony_${today}.xlsx`);
+}
+
+/* ── Modal open/close ── */
+function openModal(id){document.getElementById(id).classList.add('on');}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+
+document.querySelectorAll('.mbg,.ped-bg').forEach(bg=>bg.addEventListener('click',e=>{if(e.target===bg){bg.classList.remove('on');if(bg.id==='m-ped'){pedHist=[];pedFocus=null;}}}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.mbg.on,.ped-bg.on').forEach(el=>{el.classList.remove('on');});});
+
+load();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>{
+    console.log('SW registered');
+  }).catch(e=>console.log('SW error:',e));
+}
+</script>
+</body>
+</html>
